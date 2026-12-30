@@ -86,7 +86,157 @@
     </style>
 </head>
 <body class="bg-[#f9f5eb] text-stone-800 antialiased selection:bg-sunset-100 selection:text-sunset-700">
+<!-- Thanh trạng thái đồng bộ nhóm -->
+<div id="sync-bar" style="position:fixed;right:14px;bottom:14px;z-index:9999;background:#1f3a2d;color:#f6f1e7;padding:8px 12px;border-radius:10px;font:12px/1.4 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.22);display:flex;gap:8px;align-items:center;">
+  <span id="sync-status">Đang kết nối nhóm...</span>
+  <button id="sync-push-btn" type="button" style="border:0;border-radius:6px;padding:4px 8px;background:#d96b27;color:#fff;cursor:pointer;font-weight:600;">Lưu lên nhóm</button>
+</div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+  const SUPABASE_URL = "https://accppeulqraefbitwxqt.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_rn_IiE2EufDiBKaTgbSwUg_fHLyhTt9";
+  const ROOM_CODE = "dalat-10p";
+
+  const statusEl = document.getElementById("sync-status");
+  const pushBtn = document.getElementById("sync-push-btn");
+
+  if (!window.supabase || !window.supabase.createClient) {
+    statusEl.textContent = "Offline (localStorage)";
+    return;
+  }
+
+  const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  let isApplyingRemote = false;
+  let saveTimer = null;
+
+  // Thu thập trạng thái checklist, ô nhập/số và nội dung có thể sửa
+  function collectSnapshot() {
+    const checkboxes = Array.from(document.querySelectorAll('input[type="checkbox"]')).map((el, i) => ({
+      key: el.id || el.name || `chk_${i}`,
+      checked: el.checked
+    }));
+
+    const inputs = Array.from(document.querySelectorAll('input:not([type="checkbox"]), select, textarea')).map((el, i) => ({
+      key: el.id || el.name || `inp_${i}`,
+      value: el.value
+    }));
+
+    const editableBlocks = Array.from(document.querySelectorAll('[contenteditable="true"], [data-sync-edit="true"]')).map((el, i) => ({
+      key: el.id || `edit_${i}`,
+      html: el.innerHTML
+    }));
+
+    return { checkboxes, inputs, editableBlocks, updatedAt: Date.now() };
+  }
+
+  // Áp dụng dữ liệu từ Supabase về giao diện
+  function applySnapshot(snap) {
+    if (!snap || typeof snap !== "object") return;
+    isApplyingRemote = true;
+    try {
+      const checkboxes = Array.from(document.querySelectorAll('input[type="checkbox"]'));
+      (snap.checkboxes || []).forEach((item, i) => {
+        const el = (item.key && document.getElementById(item.key)) || checkboxes[i];
+        if (el && el.checked !== Boolean(item.checked)) {
+          el.checked = Boolean(item.checked);
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      });
+
+      const inputs = Array.from(document.querySelectorAll('input:not([type="checkbox"]), select, textarea'));
+      (snap.inputs || []).forEach((item, i) => {
+        const el = (item.key && document.getElementById(item.key)) || inputs[i];
+        if (el && el.value !== item.value) {
+          el.value = item.value;
+          el.dispatchEvent(new Event("input", { bubbles: true }));
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      });
+
+      const editables = Array.from(document.querySelectorAll('[contenteditable="true"], [data-sync-edit="true"]'));
+      (snap.editableBlocks || []).forEach((item, i) => {
+        const el = (item.key && document.getElementById(item.key)) || editables[i];
+        if (el && el.innerHTML !== item.html) {
+          el.innerHTML = item.html;
+        }
+      });
+
+      localStorage.setItem(`dalat_sync_${ROOM_CODE}`, JSON.stringify(snap));
+    } finally {
+      setTimeout(() => { isApplyingRemote = false; }, 120);
+    }
+  }
+
+  async function pushToCloud() {
+    const snap = collectSnapshot();
+    localStorage.setItem(`dalat_sync_${ROOM_CODE}`, JSON.stringify(snap));
+    statusEl.textContent = "Đang lưu...";
+    const { error } = await client
+      .from("trip_state")
+      .upsert({ room_code: ROOM_CODE, data: snap, updated_at: new Date().toISOString() }, { onConflict: "room_code" });
+
+    statusEl.textContent = error ? "Lỗi đồng bộ" : "Đã đồng bộ nhóm";
+  }
+
+  function schedulePush() {
+    if (isApplyingRemote) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(pushToCloud, 450);
+  }
+
+  async function initSync() {
+    const cached = localStorage.getItem(`dalat_sync_${ROOM_CODE}`);
+    if (cached) {
+      try { applySnapshot(JSON.parse(cached)); } catch (_) {}
+    }
+
+    const { data, error } = await client
+      .from("trip_state")
+      .select("data")
+      .eq("room_code", ROOM_CODE)
+      .maybeSingle();
+
+    if (error) {
+      statusEl.textContent = "Chưa nối được DB";
+    } else {
+      if (data && data.data && Object.keys(data.data).length > 0) {
+        applySnapshot(data.data);
+      } else {
+        await pushToCloud();
+      }
+      statusEl.textContent = "Realtime bật";
+    }
+
+    client
+      .channel(`room-${ROOM_CODE}`)
+      .on("postgres_changes", {
+        event: "*",
+        schema: "public",
+        table: "trip_state",
+        filter: `room_code=eq.${ROOM_CODE}`
+      }, (payload) => {
+        const nextData = payload.new && payload.new.data;
+        if (nextData) {
+          applySnapshot(nextData);
+          statusEl.textContent = "Vừa cập nhật từ nhóm";
+        }
+      })
+      .subscribe();
+  }
+
+  document.addEventListener("change", (e) => {
+    if (e.target.matches('input[type="checkbox"], select')) schedulePush();
+  });
+  document.addEventListener("input", (e) => {
+    if (e.target.matches('input:not([type="checkbox"]), textarea, [contenteditable="true"]')) schedulePush();
+  });
+  pushBtn.addEventListener("click", pushToCloud);
+
+  window.addEventListener("load", initSync);
+})();
+</script>
     <!-- Navigation Bar -->
     <nav class="sticky top-0 z-50 bg-[#f9f5eb]/90 backdrop-blur-md border-b border-cream-200 transition-all">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
