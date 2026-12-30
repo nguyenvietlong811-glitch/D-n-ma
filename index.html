@@ -4,42 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Đà Lạt Trip — Nhóm 10 Người (3N2Đ)</title>
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter & Playfair Display -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    
     <script>
         tailwind.config = {
             theme: {
                 extend: {
                     colors: {
-                        pine: {
-                            50: '#f1f5f3',
-                            100: '#dce5e0',
-                            200: '#b8cac0',
-                            600: '#2d5747',
-                            700: '#25483a',
-                            800: '#1e3a2f',
-                            900: '#142820',
-                        },
-                        cream: {
-                            50: '#f9f5eb',
-                            100: '#f3ede0',
-                            200: '#e6dcc8',
-                            300: '#d7c8ab',
-                        },
-                        sunset: {
-                            50: '#fcf2ee',
-                            100: '#f8e0d6',
-                            500: '#c85a32',
-                            600: '#b04a25',
-                            700: '#8f3a1b',
-                        }
+                        pine: { 50: '#f1f5f3', 100: '#dce5e0', 200: '#b8cac0', 600: '#2d5747', 700: '#25483a', 800: '#1e3a2f', 900: '#142820' },
+                        cream: { 50: '#f9f5eb', 100: '#f3ede0', 200: '#e6dcc8', 300: '#d7c8ab' },
+                        sunset: { 50: '#fcf2ee', 100: '#f8e0d6', 500: '#c85a32', 600: '#b04a25', 700: '#8f3a1b' }
                     },
                     fontFamily: {
                         sans: ['Inter', 'sans-serif'],
@@ -50,193 +27,24 @@
         }
     </script>
     <style>
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #f9f5eb;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #b8cac0;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #1e3a2f;
-        }
-        .tab-content {
-            animation: fadeIn 0.35s ease-out;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(8px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .custom-checkbox:checked + div {
-            background-color: #1e3a2f;
-            border-color: #1e3a2f;
-        }
-        .custom-checkbox:checked + div svg {
-            opacity: 1;
-            transform: scale(1);
-        }
-        .custom-checkbox:checked ~ span {
-            text-decoration: line-through;
-            color: #9ca3af;
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f9f5eb; }
+        ::-webkit-scrollbar-thumb { background: #b8cac0; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #1e3a2f; }
+        .tab-content { animation: fadeIn 0.35s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .custom-checkbox:checked + div { background-color: #1e3a2f; border-color: #1e3a2f; }
+        .custom-checkbox:checked + div svg { opacity: 1; transform: scale(1); }
+        .custom-checkbox:checked ~ span { text-decoration: line-through; color: #9ca3af; }
+        [contenteditable="true"] {
+            outline: 2px dashed rgba(200, 90, 50, 0.55);
+            outline-offset: 2px;
+            border-radius: 6px;
+            background-color: #fcf2ee;
         }
     </style>
 </head>
 <body class="bg-[#f9f5eb] text-stone-800 antialiased selection:bg-sunset-100 selection:text-sunset-700">
-<!-- Thanh trạng thái đồng bộ nhóm -->
-<div id="sync-bar" style="position:fixed;right:14px;bottom:14px;z-index:9999;background:#1f3a2d;color:#f6f1e7;padding:8px 12px;border-radius:10px;font:12px/1.4 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.22);display:flex;gap:8px;align-items:center;">
-  <span id="sync-status">Đang kết nối nhóm...</span>
-  <button id="sync-push-btn" type="button" style="border:0;border-radius:6px;padding:4px 8px;background:#d96b27;color:#fff;cursor:pointer;font-weight:600;">Lưu lên nhóm</button>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-(() => {
-  const SUPABASE_URL = "https://accppeulqraefbitwxqt.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_rn_IiE2EufDiBKaTgbSwUg_fHLyhTt9";
-  const ROOM_CODE = "dalat-10p";
-
-  const statusEl = document.getElementById("sync-status");
-  const pushBtn = document.getElementById("sync-push-btn");
-
-  if (!window.supabase || !window.supabase.createClient) {
-    statusEl.textContent = "Offline (localStorage)";
-    return;
-  }
-
-  const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-  let isApplyingRemote = false;
-  let saveTimer = null;
-
-  // Thu thập trạng thái checklist, ô nhập/số và nội dung có thể sửa
-  function collectSnapshot() {
-    const checkboxes = Array.from(document.querySelectorAll('input[type="checkbox"]')).map((el, i) => ({
-      key: el.id || el.name || `chk_${i}`,
-      checked: el.checked
-    }));
-
-    const inputs = Array.from(document.querySelectorAll('input:not([type="checkbox"]), select, textarea')).map((el, i) => ({
-      key: el.id || el.name || `inp_${i}`,
-      value: el.value
-    }));
-
-    const editableBlocks = Array.from(document.querySelectorAll('[contenteditable="true"], [data-sync-edit="true"]')).map((el, i) => ({
-      key: el.id || `edit_${i}`,
-      html: el.innerHTML
-    }));
-
-    return { checkboxes, inputs, editableBlocks, updatedAt: Date.now() };
-  }
-
-  // Áp dụng dữ liệu từ Supabase về giao diện
-  function applySnapshot(snap) {
-    if (!snap || typeof snap !== "object") return;
-    isApplyingRemote = true;
-    try {
-      const checkboxes = Array.from(document.querySelectorAll('input[type="checkbox"]'));
-      (snap.checkboxes || []).forEach((item, i) => {
-        const el = (item.key && document.getElementById(item.key)) || checkboxes[i];
-        if (el && el.checked !== Boolean(item.checked)) {
-          el.checked = Boolean(item.checked);
-          el.dispatchEvent(new Event("change", { bubbles: true }));
-        }
-      });
-
-      const inputs = Array.from(document.querySelectorAll('input:not([type="checkbox"]), select, textarea'));
-      (snap.inputs || []).forEach((item, i) => {
-        const el = (item.key && document.getElementById(item.key)) || inputs[i];
-        if (el && el.value !== item.value) {
-          el.value = item.value;
-          el.dispatchEvent(new Event("input", { bubbles: true }));
-          el.dispatchEvent(new Event("change", { bubbles: true }));
-        }
-      });
-
-      const editables = Array.from(document.querySelectorAll('[contenteditable="true"], [data-sync-edit="true"]'));
-      (snap.editableBlocks || []).forEach((item, i) => {
-        const el = (item.key && document.getElementById(item.key)) || editables[i];
-        if (el && el.innerHTML !== item.html) {
-          el.innerHTML = item.html;
-        }
-      });
-
-      localStorage.setItem(`dalat_sync_${ROOM_CODE}`, JSON.stringify(snap));
-    } finally {
-      setTimeout(() => { isApplyingRemote = false; }, 120);
-    }
-  }
-
-  async function pushToCloud() {
-    const snap = collectSnapshot();
-    localStorage.setItem(`dalat_sync_${ROOM_CODE}`, JSON.stringify(snap));
-    statusEl.textContent = "Đang lưu...";
-    const { error } = await client
-      .from("trip_state")
-      .upsert({ room_code: ROOM_CODE, data: snap, updated_at: new Date().toISOString() }, { onConflict: "room_code" });
-
-    statusEl.textContent = error ? "Lỗi đồng bộ" : "Đã đồng bộ nhóm";
-  }
-
-  function schedulePush() {
-    if (isApplyingRemote) return;
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(pushToCloud, 450);
-  }
-
-  async function initSync() {
-    const cached = localStorage.getItem(`dalat_sync_${ROOM_CODE}`);
-    if (cached) {
-      try { applySnapshot(JSON.parse(cached)); } catch (_) {}
-    }
-
-    const { data, error } = await client
-      .from("trip_state")
-      .select("data")
-      .eq("room_code", ROOM_CODE)
-      .maybeSingle();
-
-    if (error) {
-      statusEl.textContent = "Chưa nối được DB";
-    } else {
-      if (data && data.data && Object.keys(data.data).length > 0) {
-        applySnapshot(data.data);
-      } else {
-        await pushToCloud();
-      }
-      statusEl.textContent = "Realtime bật";
-    }
-
-    client
-      .channel(`room-${ROOM_CODE}`)
-      .on("postgres_changes", {
-        event: "*",
-        schema: "public",
-        table: "trip_state",
-        filter: `room_code=eq.${ROOM_CODE}`
-      }, (payload) => {
-        const nextData = payload.new && payload.new.data;
-        if (nextData) {
-          applySnapshot(nextData);
-          statusEl.textContent = "Vừa cập nhật từ nhóm";
-        }
-      })
-      .subscribe();
-  }
-
-  document.addEventListener("change", (e) => {
-    if (e.target.matches('input[type="checkbox"], select')) schedulePush();
-  });
-  document.addEventListener("input", (e) => {
-    if (e.target.matches('input:not([type="checkbox"]), textarea, [contenteditable="true"]')) schedulePush();
-  });
-  pushBtn.addEventListener("click", pushToCloud);
-
-  window.addEventListener("load", initSync);
-})();
-</script>
     <!-- Navigation Bar -->
     <nav class="sticky top-0 z-50 bg-[#f9f5eb]/90 backdrop-blur-md border-b border-cream-200 transition-all">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -252,16 +60,22 @@
                     <a href="#chi-phi" class="hover:text-[#c85a32] transition-colors">Chi phí</a>
                     <a href="#checklist" class="hover:text-[#c85a32] transition-colors">Checklist</a>
                 </div>
-                <button onclick="copyText(window.location.href, 'Đã sao chép link trang kế hoạch!')" class="flex items-center gap-1.5 bg-[#1e3a2f] hover:bg-pine-700 text-[#f9f5eb] text-xs sm:text-sm font-medium px-3.5 py-2 rounded-full transition-all shadow-sm active:scale-95">
-                    <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
-                    <span>Copy link nhóm</span>
-                </button>
+                <div class="flex items-center gap-2">
+                    <button id="toggle-edit-btn" onclick="toggleEditMode()" type="button" class="flex items-center gap-1.5 bg-white border border-cream-200 hover:border-[#c85a32] text-[#1e3a2f] text-xs sm:text-sm font-medium px-3 py-2 rounded-full transition-all">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        <span id="toggle-edit-label">Sửa lịch trình</span>
+                    </button>
+                    <button onclick="copyText(window.location.href, 'Đã sao chép link trang kế hoạch!')" type="button" class="flex items-center gap-1.5 bg-[#1e3a2f] hover:bg-pine-700 text-[#f9f5eb] text-xs sm:text-sm font-medium px-3.5 py-2 rounded-full transition-all shadow-sm active:scale-95">
+                        <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                        <span>Copy link nhóm</span>
+                    </button>
+                </div>
             </div>
         </div>
     </nav>
 
     <!-- Toast Notification -->
-    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#1e3a2f] text-[#f9f5eb] px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-sm font-medium opacity-0 pointer-events-none transition-all duration-300 translate-y-4 max-w-[90vw]">
+    <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-[#1e3a2f] text-[#f9f5eb] px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-sm font-medium opacity-0 pointer-events-none transition-all duration-300 translate-y-4 max-w-[90vw]">
         <i data-lucide="check-circle-2" class="w-4 h-4 text-[#c85a32] shrink-0"></i>
         <span id="toast-message" class="truncate">Đã sao chép!</span>
     </div>
@@ -276,7 +90,7 @@
             <div class="max-w-3xl">
                 <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-pine-900/60 border border-pine-600/50 text-cream-100 text-xs sm:text-sm font-medium mb-5">
                     <i data-lucide="compass" class="w-4 h-4 text-[#c85a32]"></i>
-                    <span>Kế hoạch du lịch tự túc • Cập nhật chi tiết địa chỉ</span>
+                    <span>Kế hoạch du lịch tự túc • Đồng bộ nhóm Realtime</span>
                 </div>
                 <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-tight text-[#f9f5eb] mb-4">
                     Đà Lạt Trip — <span class="text-[#e0764f] italic">Nhóm 10 Người</span>
@@ -286,7 +100,6 @@
                 </p>
             </div>
 
-            <!-- Quick Stats Bar -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-4xl">
                 <div class="bg-[#f9f5eb]/10 backdrop-blur-md border border-cream-200/15 rounded-2xl p-5 flex items-center gap-4">
                     <div class="w-12 h-12 rounded-xl bg-[#c85a32]/25 text-[#f08b65] flex items-center justify-center shrink-0">
@@ -320,7 +133,6 @@
     </header>
 
     <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-20 sm:space-y-24">
-
         <!-- Section 1: Lịch trình chi tiết -->
         <section id="lich-trinh" class="scroll-mt-24">
             <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
@@ -329,27 +141,18 @@
                     <h2 class="font-serif text-3xl sm:text-4xl font-bold text-[#1e3a2f] mt-1">Lịch Trình 3 Ngày 2 Đêm</h2>
                 </div>
                 <p class="text-stone-600 text-sm max-w-md">
-                    Bấm vào biểu tượng <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-cream-200 text-[#1e3a2f] font-medium text-xs"><i data-lucide="copy" class="w-3 h-3 mr-1"></i>Copy</span> ở từng địa điểm để dán nhanh vào Google Maps hoặc nhóm chat.
+                    Bấm <strong>Sửa lịch trình</strong> ở thanh trên để gõ sửa trực tiếp tên quán/giờ/địa chỉ và tự đồng bộ cho cả nhóm.
                 </p>
             </div>
 
-            <!-- Interactive Day Tabs -->
             <div class="bg-white rounded-3xl border border-cream-200 shadow-sm overflow-hidden">
                 <div class="flex border-b border-cream-200 bg-cream-100/70 p-2 gap-2 overflow-x-auto" role="tablist">
-                    <button onclick="switchDayTab('day1')" id="tab-day1" class="day-tab flex-1 min-w-[130px] py-3 px-4 rounded-2xl font-semibold text-sm transition-all bg-[#1e3a2f] text-[#f9f5eb] shadow-sm">
-                        Ngày 1: Trung tâm
-                    </button>
-                    <button onclick="switchDayTab('day2')" id="tab-day2" class="day-tab flex-1 min-w-[130px] py-3 px-4 rounded-2xl font-semibold text-sm transition-all text-[#1e3a2f] hover:bg-cream-200/60">
-                        Ngày 2: Săn mây & BBQ
-                    </button>
-                    <button onclick="switchDayTab('day3')" id="tab-day3" class="day-tab flex-1 min-w-[130px] py-3 px-4 rounded-2xl font-semibold text-sm transition-all text-[#1e3a2f] hover:bg-cream-200/60">
-                        Ngày 3: Check-in & Về
-                    </button>
+                    <button onclick="switchDayTab('day1')" id="tab-day1" class="day-tab flex-1 min-w-[130px] py-3 px-4 rounded-2xl font-semibold text-sm transition-all bg-[#1e3a2f] text-[#f9f5eb] shadow-sm">Ngày 1: Trung tâm</button>
+                    <button onclick="switchDayTab('day2')" id="tab-day2" class="day-tab flex-1 min-w-[130px] py-3 px-4 rounded-2xl font-semibold text-sm transition-all text-[#1e3a2f] hover:bg-cream-200/60">Ngày 2: Săn mây & BBQ</button>
+                    <button onclick="switchDayTab('day3')" id="tab-day3" class="day-tab flex-1 min-w-[130px] py-3 px-4 rounded-2xl font-semibold text-sm transition-all text-[#1e3a2f] hover:bg-cream-200/60">Ngày 3: Check-in & Về</button>
                 </div>
 
-                <!-- Tab Content Container -->
                 <div class="p-5 sm:p-8">
-                    <!-- Day 1 -->
                     <div id="content-day1" class="tab-content space-y-5">
                         <div class="mb-4 pb-3 border-b border-cream-100 flex flex-wrap items-center justify-between gap-2">
                             <div>
@@ -361,7 +164,6 @@
                         <div class="relative border-l-2 border-pine-200 ml-2.5 sm:ml-4 space-y-5 pb-2" id="timeline-day1"></div>
                     </div>
 
-                    <!-- Day 2 -->
                     <div id="content-day2" class="tab-content hidden space-y-5">
                         <div class="mb-4 pb-3 border-b border-cream-100 flex flex-wrap items-center justify-between gap-2">
                             <div>
@@ -373,7 +175,6 @@
                         <div class="relative border-l-2 border-pine-200 ml-2.5 sm:ml-4 space-y-5 pb-2" id="timeline-day2"></div>
                     </div>
 
-                    <!-- Day 3 -->
                     <div id="content-day3" class="tab-content hidden space-y-5">
                         <div class="mb-4 pb-3 border-b border-cream-100 flex flex-wrap items-center justify-between gap-2">
                             <div>
@@ -400,7 +201,7 @@
                         <label for="num-people" class="text-xs font-semibold text-stone-600 uppercase">Số người:</label>
                         <input id="num-people" type="number" min="1" max="50" value="10" class="w-14 text-center font-bold text-[#1e3a2f] bg-cream-100 rounded-lg py-1 focus:outline-none focus:ring-2 focus:ring-[#c85a32]">
                     </div>
-                    <button onclick="resetExpenses()" class="text-xs font-medium text-stone-600 hover:text-[#c85a32] bg-white border border-cream-200 px-3.5 py-2.5 rounded-xl transition-colors flex items-center gap-1.5">
+                    <button onclick="resetExpenses()" type="button" class="text-xs font-medium text-stone-600 hover:text-[#c85a32] bg-white border border-cream-200 px-3.5 py-2.5 rounded-xl transition-colors flex items-center gap-1.5">
                         <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
                         Mặc định
                     </button>
@@ -422,20 +223,16 @@
                         <tfoot>
                             <tr class="bg-cream-100/90 border-t-2 border-pine-200">
                                 <td class="py-5 px-5 sm:px-6 font-bold text-[#1e3a2f] text-base" colspan="2">TỔNG CỘNG DỰ TRÙ</td>
-                                <td class="py-5 px-5 sm:px-6 font-bold text-[#1e3a2f] text-right text-lg" id="total-group-cost">24.500.000 đ</td>
-                                <td class="py-5 px-5 sm:px-6 font-bold text-[#c85a32] text-right text-lg" id="total-person-cost">2.450.000 đ</td>
+                                <td class="py-5 px-5 sm:px-6 font-bold text-[#1e3a2f] text-right text-lg" id="total-group-cost">0 đ</td>
+                                <td class="py-5 px-5 sm:px-6 font-bold text-[#c85a32] text-right text-lg" id="total-person-cost">0 đ</td>
                             </tr>
                         </tfoot>
                     </table>
                 </div>
-                <div class="bg-[#f9f5eb] px-6 py-3 text-xs text-stone-500 border-t border-cream-200 flex items-center gap-2">
-                    <i data-lucide="save" class="w-3.5 h-3.5 text-pine-600"></i>
-                    <span>Mọi chỉnh sửa về số người hoặc số tiền sẽ tự động được lưu trên trình duyệt của bạn (localStorage).</span>
-                </div>
             </div>
         </section>
 
-        <!-- Section 4: Checklist đồ dùng cần mang -->
+        <!-- Section 3: Checklist -->
         <section id="checklist" class="scroll-mt-24">
             <div class="bg-white rounded-3xl border border-cream-200 shadow-sm p-6 sm:p-8 lg:p-10">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -448,23 +245,17 @@
                             <p class="text-xs text-stone-500">Tiến độ chuẩn bị</p>
                             <p class="text-sm font-bold text-[#1e3a2f]" id="checklist-progress-text">0 / 7 đã xong</p>
                         </div>
-                        <div class="w-12 h-12 rounded-full bg-cream-100 border-2 border-pine-200 flex items-center justify-center font-bold text-xs text-[#1e3a2f]" id="checklist-percent">
-                            0%
-                        </div>
+                        <div class="w-12 h-12 rounded-full bg-cream-100 border-2 border-pine-200 flex items-center justify-center font-bold text-xs text-[#1e3a2f]" id="checklist-percent">0%</div>
                     </div>
                 </div>
-
                 <div class="w-full h-2.5 bg-cream-200 rounded-full overflow-hidden mb-8">
                     <div id="checklist-bar" class="h-full bg-gradient-to-r from-[#1e3a2f] to-[#c85a32] transition-all duration-300" style="width: 0%"></div>
                 </div>
-
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="checklist-container"></div>
             </div>
         </section>
-
     </main>
 
-    <!-- Footer -->
     <footer class="bg-[#1e3a2f] text-cream-200/80 py-10 mt-12 border-t border-pine-900">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
             <div class="flex items-center gap-2 font-serif text-[#f9f5eb] font-bold text-base">
@@ -475,451 +266,316 @@
         </div>
     </footer>
 
+    <!-- Thanh trạng thái đồng bộ nhóm -->
+    <div id="sync-bar" style="position:fixed;right:14px;bottom:14px;z-index:9999;background:#1f3a2d;color:#f6f1e7;padding:8px 12px;border-radius:10px;font:12px/1.4 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.22);display:flex;gap:8px;align-items:center;">
+        <span id="sync-status">Đang kết nối nhóm...</span>
+        <button id="sync-push-btn" type="button" style="border:0;border-radius:6px;padding:4px 8px;background:#d96b27;color:#fff;cursor:pointer;font-weight:600;">Lưu lên nhóm</button>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
-        // --- 1. DỮ LIỆU LỊCH TRÌNH CHÍNH XÁC 100% ---
         const itineraryData = {
             day1: [
-                {
-                    time: "07:00 - 08:30",
-                    category: "Ăn sáng",
-                    title: "Bánh ướt lòng gà Thảo",
-                    icon: "coffee",
-                    addresses: [
-                        { label: "Địa chỉ", text: "B6 - 12A Đường Triệu Việt Vương, Phường 4, Đà Lạt" }
-                    ]
-                },
-                {
-                    time: "08:30 - giờ check-in",
-                    category: "Cà phê",
-                    title: "Tự chọn / gần home",
-                    icon: "cup-soda",
-                    note: "Thư giãn, uống cà phê sáng trong lúc chờ đến giờ nhận phòng homestay."
-                },
-                {
-                    time: "11:00 - 12:00",
-                    category: "Ăn trưa",
-                    title: "Quán cơm Linh",
-                    icon: "utensils",
-                    addresses: [
-                        { label: "CN 1", text: "11/1 Hùng Vương, Phường 10, TP. Đà Lạt" },
-                        { label: "CN 2", text: "23 Đ. Sương Nguyệt Anh, Phường 9, TP. Đà Lạt" },
-                        { label: "CN 3", text: "17B Trần Hưng Đạo, Phường 10, TP. Đà Lạt" }
-                    ]
-                },
-                {
-                    time: "Check-in - 15:00",
-                    category: "Nghỉ trưa + Chuẩn bị",
-                    title: "Home",
-                    icon: "home",
-                    note: "Nhận phòng homestay nguyên căn, nghỉ trưa lấy sức và lên đồ đi chơi chiều."
-                },
-                {
-                    time: "15:00 - 18:00",
-                    category: "Chụp hình + Đi dạo + Ăn vặt",
-                    title: "Hồ Xuân Hương & Bánh tráng nướng Hia Lee",
-                    icon: "camera",
-                    addresses: [
-                        { label: "Hồ Xuân Hương", text: "Phường 1, trung tâm TP ĐL" },
-                        { label: "Bánh tráng nướng Hia Lee", text: "Cuối hẻm 12C Triệu Việt Vương, Phường 12, Đà Lạt" }
-                    ]
-                },
-                {
-                    time: "18:00 - 19:00",
-                    category: "Ăn tối",
-                    title: "Lẩu gà lá é Tao Ngộ",
-                    icon: "soup",
-                    addresses: [
-                        { label: "CN 1", text: "60 Đ. Phạm Ngũ Lão, Phường 3, TP. Đà Lạt" },
-                        { label: "CN 2", text: "30 Đường Bùi Thị Xuân, Phường 2, TP. Đà Lạt" },
-                        { label: "CN 3", text: "Số 10 đường 3/4, Phường 3, TP. Đà Lạt" },
-                        { label: "CN 4", text: "89 Đường Hai Bà Trưng, Phường 6, TP. Đà Lạt" },
-                        { label: "CN 5", text: "33 Đường Phù Đổng Thiên Vương, Phường 8, TP. Đà Lạt" },
-                        { label: "CN 6", text: "28b Hải Thượng, Phường 6, TP. Đà Lạt" },
-                        { label: "CN 7", text: "64 Phan Chu Trinh, Phường 9, TP. Đà Lạt" }
-                    ]
-                },
-                {
-                    time: "19:00 - 22:00",
-                    category: "Chụp hình",
-                    title: "Tháp Vinaphone, Quảng trường Lâm Viên, dạo Hồ Xuân Hương",
-                    icon: "sparkles",
-                    addresses: [
-                        { label: "Tháp Vinaphone", text: "1/12 Hồ Tùng Mậu, Xuân Hương - Đà Lạt, Lâm Đồng" },
-                        { label: "Quảng trường & Hồ", text: "Đường Trần Quốc Toản (P.1 & P.10), Đà Lạt" }
-                    ]
-                },
-                {
-                    time: "22:00 - ...",
-                    category: "Đi dạo (ăn thêm nếu muốn)",
-                    title: "Chợ đêm + Quảng Trường ĐL",
-                    icon: "moon",
-                    tagsLabel: "Gợi ý món:",
-                    tags: ["Bánh căn", "Bánh ướt lòng gà", "Nem nướng", "Kem bơ", "Sữa đậu nành nóng", "Bánh tráng nướng"]
-                }
+                { time: "07:00 - 08:30", category: "Ăn sáng", title: "Bánh ướt lòng gà Thảo", icon: "coffee", addresses: [{ label: "Địa chỉ", text: "B6 - 12A Đường Triệu Việt Vương, Phường 4, Đà Lạt" }] },
+                { time: "08:30 - check-in", category: "Cà phê", title: "Tự chọn / gần home", icon: "cup-soda", note: "Thư giãn, uống cà phê sáng trong lúc chờ nhận phòng." },
+                { time: "11:00 - 12:00", category: "Ăn trưa", title: "Quán cơm Linh", icon: "utensils", addresses: [
+                    { label: "CN 1", text: "11/1 Hùng Vương, Phường 10, TP. Đà Lạt" },
+                    { label: "CN 2", text: "23 Đ. Sương Nguyệt Anh, Phường 9, TP. Đà Lạt" },
+                    { label: "CN 3", text: "17B Trần Hưng Đạo, Phường 10, TP. Đà Lạt" }
+                ]},
+                { time: "Check-in - 15:00", category: "Nghỉ trưa", title: "Home", icon: "home", note: "Nhận phòng homestay nguyên căn, nghỉ ngơi và chuẩn bị đồ." },
+                { time: "15:00 - 18:00", category: "Chụp hình & Ăn vặt", title: "Hồ Xuân Hương & Bánh tráng nướng Hia Lee", icon: "camera", addresses: [
+                    { label: "Hồ Xuân Hương", text: "Phường 1, trung tâm TP ĐL" },
+                    { label: "Hia Lee", text: "Cuối hẻm 12C Triệu Việt Vương, Phường 12, Đà Lạt" }
+                ]},
+                { time: "18:00 - 19:00", category: "Ăn tối", title: "Lẩu gà lá é Tao Ngộ", icon: "soup", addresses: [
+                    { label: "CN 1", text: "60 Đ. Phạm Ngũ Lão, Phường 3, TP. Đà Lạt" },
+                    { label: "CN 2", text: "30 Đường Bùi Thị Xuân, Phường 2, TP. Đà Lạt" },
+                    { label: "CN 3", text: "Số 10 đường 3/4, Phường 3, TP. Đà Lạt" }
+                ]},
+                { time: "19:00 - 22:00", category: "Chụp hình", title: "Tháp Vinaphone, Quảng trường Lâm Viên", icon: "sparkles", addresses: [{ label: "Tháp Vinaphone", text: "1/12 Hồ Tùng Mậu, Đà Lạt" }] },
+                { time: "22:00 - ...", category: "Chợ đêm", title: "Chợ đêm + Quảng Trường ĐL", icon: "moon", tags: ["Bánh căn", "Nem nướng", "Kem bơ", "Sữa đậu nành"] }
             ],
             day2: [
-                {
-                    time: "03:00 - 06:30",
-                    category: "Săn mây",
-                    title: "Cầu gỗ Cầu Đất, Đồi Thiên Phúc Đức, Đồi Đa Phú, Đồi chè Cầu Đất",
-                    icon: "cloud",
-                    note: "Có thể kết hợp hoặc chuyển sang ngắm hoàng hôn chiều tùy thời tiết.",
-                    addresses: [
-                        { label: "Cầu gỗ Cầu Đất", text: "Cách trung tâm ~25 km hướng Trại Mát" },
-                        { label: "Đồi Thiên Phúc Đức", text: "Cách trung tâm ~10 km, đối diện đỉnh Langbiang" },
-                        { label: "Đồi Đa Phú", text: "Cách trung tâm ~12 km hướng Thung Lũng Vàng" },
-                        { label: "Đồi chè Cầu Đất", text: "Thôn Cầu Đất / Trường Thọ, xã Xuân Trường, TP. Đà Lạt" }
-                    ]
-                },
-                {
-                    time: "07:00 - 08:00",
-                    category: "Ăn sáng",
-                    title: "Bánh căn Lệ",
-                    icon: "coffee",
-                    addresses: [
-                        { label: "Địa chỉ", text: "27/44 Yersin, Xuân Hương - Đà Lạt, Lâm Đồng" }
-                    ]
-                },
-                {
-                    time: "08:00 - 10:00",
-                    category: "Cà phê",
-                    title: "Reo Cafe",
-                    icon: "cup-soda",
-                    addresses: [
-                        { label: "Địa chỉ", text: "Đường Hoa Hồng, Phường 4, Đà Lạt" }
-                    ]
-                },
-                {
-                    time: "11:00 - 12:00",
-                    category: "Ăn trưa",
-                    title: "Tiệm cơm 19 Hồi Đó",
-                    icon: "utensils",
-                    addresses: [
-                        { label: "Địa chỉ", text: "06 Đường Phù Đổng Thiên Vương, Lâm Viên - Đà Lạt, Lâm Đồng" }
-                    ]
-                },
-                {
-                    time: "13:00 - 15:00",
-                    category: "Thác Datanla",
-                    title: "Xe trượt Datanla Đà Lạt",
-                    icon: "trees",
-                    addresses: [
-                        { label: "Địa chỉ", text: "QL20 Đèo Prenn, Xuân Hương - Đà Lạt, Lâm Đồng" }
-                    ]
-                },
-                {
-                    time: "15:00 - 19:00",
-                    category: "Hoạt động tự do",
-                    title: "Nghỉ ngơi / dạo chơi tự do",
-                    icon: "sun",
-                    note: "Thời gian để mọi người về home nghỉ ngơi, chụp hình hoặc phân công đi chợ chuẩn bị tiệc tối."
-                },
-                {
-                    time: "Overnight",
-                    category: "Tiệc tối cùng mọi người",
-                    title: "Tại home (ưu tiên home cho nướng BBQ)",
-                    icon: "flame",
-                    highlight: true,
-                    note: "Ghi chú: Mua bia + đồ ăn (hoặc tự nấu) về nhậu cùng cả nhóm."
-                }
+                { time: "03:00 - 06:30", category: "Săn mây", title: "Cầu gỗ Cầu Đất, Đồi Thiên Phúc Đức, Đồi Đa Phú", icon: "cloud", addresses: [{ label: "Cầu Đất", text: "Hướng Trại Mát, cách trung tâm ~25 km" }] },
+                { time: "07:00 - 08:00", category: "Ăn sáng", title: "Bánh căn Lệ", icon: "coffee", addresses: [{ label: "Địa chỉ", text: "27/44 Yersin, Đà Lạt" }] },
+                { time: "08:00 - 10:00", category: "Cà phê", title: "Reo Cafe", icon: "cup-soda", addresses: [{ label: "Địa chỉ", text: "Đường Hoa Hồng, Phường 4, Đà Lạt" }] },
+                { time: "11:00 - 12:00", category: "Ăn trưa", title: "Tiệm cơm 19 Hồi Đó", icon: "utensils", addresses: [{ label: "Địa chỉ", text: "06 Phù Đổng Thiên Vương, Đà Lạt" }] },
+                { time: "13:00 - 15:00", category: "Thác Datanla", title: "Xe trượt Datanla Đà Lạt", icon: "trees", addresses: [{ label: "Địa chỉ", text: "QL20 Đèo Prenn, Đà Lạt" }] },
+                { time: "15:00 - 19:00", category: "Tự do", title: "Nghỉ ngơi / đi chợ chuẩn bị BBQ", icon: "sun" },
+                { time: "Overnight", category: "Tiệc tối", title: "BBQ & nhậu tại home", icon: "flame", highlight: true, note: "Mua bia + đồ nướng về tụ tập cùng cả nhóm." }
             ],
             day3: [
-                {
-                    time: "07:00 - 08:00",
-                    category: "Ăn sáng",
-                    title: "Bánh mì xíu mại / Bún bò / Phở",
-                    icon: "coffee",
-                    addresses: [
-                        { label: "Bánh mì", text: "26 Hoàng Diệu, P.5, Đà Lạt" },
-                        { label: "Bún bò", text: "Cầu Mạc Đỉnh Chi, P.5, Đà Lạt (từ cầu rẽ vào 100m cạnh CC)" }
-                    ]
-                },
-                {
-                    time: "08:00 - 10:00",
-                    category: "Chụp hình",
-                    title: "Cung đường Bắc Âu + Ga Đà Lạt",
-                    icon: "camera",
-                    addresses: [
-                        { label: "Khu vực", text: "Khu vực đồi chè Cầu Đất (QL20, xã Xuân Trường, cách TT ~20-25 km)" }
-                    ]
-                },
-                {
-                    time: "10:00 - 11:00",
-                    category: "Ăn trưa",
-                    title: "Gà nướng cơm lam Như Ý",
-                    icon: "utensils",
-                    addresses: [
-                        { label: "Địa chỉ", text: "296 Đ. Bùi Thị Xuân, Xuân Hương - Đà Lạt, Lâm Đồng" }
-                    ]
-                },
-                {
-                    time: "11:00 - 15:00",
-                    category: "Cà phê",
-                    title: "Túi Mơ To",
-                    icon: "cup-soda",
-                    addresses: [
-                        { label: "Địa chỉ", text: "Hẻm 31 Sào Nam, Phường Xuân Trường (Trại Mát), Đà Lạt" }
-                    ]
-                },
-                {
-                    time: "16:00 (04:00 chiều)",
-                    category: "Kết thúc chuyến đi",
-                    title: "Về lại SG",
-                    icon: "bus",
-                    note: "Tập trung lên xe khách khứ hồi từ Đà Lạt về lại TP.HCM. Kết thúc hành trình 3N2Đ!"
-                }
+                { time: "07:30 - 09:30", category: "Ăn sáng & Cà phê", title: "Cung đường Bắc Âu / Quán gần home", icon: "coffee" },
+                { time: "10:00 - 12:00", category: "Check-in", title: "Tiệm cà phê Túi Mơ To", icon: "camera", addresses: [{ label: "Địa chỉ", text: "Hẻm 31 Sào Nam, Phường 11, Đà Lạt" }] },
+                { time: "12:00 - 13:30", category: "Ăn trưa", title: "Ăn trưa & mua đặc sản", icon: "utensils" },
+                { time: "14:00 - 15:30", category: "Trả phòng", title: "Về homestay lấy hành lý, ra bến xe", icon: "luggage" },
+                { time: "16:00 - ...", category: "Về SG", title: "Lên xe khách về TP.HCM", icon: "bus" }
             ]
         };
 
         const defaultExpenses = [
-            { id: 'bus', name: 'Xe khách khứ hồi (10 người)', note: 'Linh hoạt ghế ngồi / giường nằm / limousine (~700k/người)', amount: 7000000 },
-            { id: 'stay', name: 'Homestay nguyên căn (2 đêm)', note: 'Ước tính ~2.200.000 đ/đêm (có cho nướng BBQ)', amount: 4400000 },
-            { id: 'food', name: 'Ăn uống + Tiệc Overnight BBQ (3 ngày)', note: 'Bao gồm các quán theo lịch trình + bia/đồ nướng tối Ngày 2', amount: 8000000 },
-            { id: 'move', name: 'Di chuyển nội thành', note: 'Thuê xe máy / taxi / xe 16 chỗ đi săn mây 03:00', amount: 2600000 },
-            { id: 'ticket', name: 'Vé trượt thác Datanla & cà phê', note: 'Xe trượt Datanla, Reo Cafe, Túi Mơ To', amount: 2500000 }
+            { id: "bus", name: "Xe khách khứ hồi", note: "SG ⇄ ĐL (10 người)", amount: 6000000 },
+            { id: "home", name: "Homestay nguyên căn", note: "2 đêm, có sân BBQ", amount: 7500000 },
+            { id: "food", name: "Ăn uống & cà phê", note: "3 ngày ăn chính + vặt", amount: 5500000 },
+            { id: "bbq", name: "Tiệc BBQ overnight", note: "Đồ nướng + bia + đá", amount: 2500000 },
+            { id: "tickets", name: "Vé tham quan", note: "Datanla, check-in", amount: 2000000 }
         ];
 
         const checklistItems = [
-            { id: 'c1', text: 'CCCD/CMND, bằng lái xe (nếu thuê xe máy)' },
-            { id: 'c2', text: 'Áo khoác dày, khăn choàng, tất (săn mây 03:00 sáng rất lạnh)' },
-            { id: 'c3', text: 'Giày thể thao êm chân (chụp hình & đi bộ nhiều)' },
-            { id: 'c4', text: 'Thuốc cá nhân (say xe, đau đầu, tiêu hóa)' },
-            { id: 'c5', text: 'Sạc dự phòng, ổ cắm đa năng' },
-            { id: 'c6', text: 'Tiền mặt lẻ (mua đồ chợ đêm, ăn vặt)' },
-            { id: 'c7', text: 'Đồ chuẩn bị tiệc BBQ Overnight (mua bia, đồ nướng tại Đà Lạt)' }
+            "CCCD / giấy tờ tùy thân", "Áo khoác ấm, khăn choàng, mũ len", "Giày thể thao đi săn mây & Datanla",
+            "Sạc dự phòng & dây sạc dài", "Thuốc cảm, đau bụng, say xe, băng cá nhân", "Áo mưa mỏng / ô gấp gọn", "Tiền mặt lẻ & app chuyển khoản"
         ];
 
-        // --- 2. RENDER TIMELINE ---
-        function escapeHtml(str) {
-            return str.replace(/'/g, "\\'");
+        let expenses = JSON.parse(JSON.stringify(defaultExpenses));
+        let editMode = false;
+
+        const formatVND = (n) => new Intl.NumberFormat("vi-VN").format(Math.round(Number(n) || 0)) + " đ";
+
+        function showToast(msg) {
+            const t = document.getElementById("toast");
+            document.getElementById("toast-message").textContent = msg;
+            t.classList.remove("opacity-0", "translate-y-4");
+            setTimeout(() => t.classList.add("opacity-0", "translate-y-4"), 2200);
+        }
+
+        function copyText(text, msg) {
+            navigator.clipboard?.writeText(text);
+            showToast(msg || "Đã sao chép!");
+        }
+
+        function switchDayTab(day) {
+            ["day1", "day2", "day3"].forEach(d => {
+                document.getElementById(`content-${d}`).classList.toggle("hidden", d !== day);
+                const btn = document.getElementById(`tab-${d}`);
+                btn.className = d === day
+                    ? "day-tab flex-1 min-w-[130px] py-3 px-4 rounded-2xl font-semibold text-sm transition-all bg-[#1e3a2f] text-[#f9f5eb] shadow-sm"
+                    : "day-tab flex-1 min-w-[130px] py-3 px-4 rounded-2xl font-semibold text-sm transition-all text-[#1e3a2f] hover:bg-cream-200/60";
+            });
         }
 
         function renderTimelines() {
-            ['day1', 'day2', 'day3'].forEach(day => {
+            ["day1", "day2", "day3"].forEach((day, dIdx) => {
                 const container = document.getElementById(`timeline-${day}`);
-                container.innerHTML = itineraryData[day].map(item => {
-                    const cardClass = item.highlight
-                        ? 'bg-sunset-50/90 border-[#c85a32]/40 ring-1 ring-[#c85a32]/15'
-                        : 'bg-[#f9f5eb]/65 hover:bg-cream-100/70 border-cream-200';
-                    const timeClass = item.highlight
-                        ? 'bg-[#c85a32] text-white'
-                        : 'bg-sunset-100 text-sunset-700';
-
-                    const addressesHtml = item.addresses && item.addresses.length > 0 ? `
-                        <div class="mt-3 pt-2.5 border-t border-cream-200/80 space-y-1.5">
-                            ${item.addresses.map(addr => `
-                                <div class="flex items-start justify-between gap-2 text-xs sm:text-sm bg-white/80 border border-cream-200/70 rounded-xl px-3 py-2">
-                                    <div class="flex items-start gap-2 min-w-0">
-                                        <span class="inline-flex items-center shrink-0 px-2 py-0.5 rounded-md bg-pine-50 text-[#1e3a2f] font-semibold text-[11px] mt-0.5">
-                                            ${addr.label}
-                                        </span>
-                                        <span class="text-stone-700 leading-snug break-words">${addr.text}</span>
-                                    </div>
-                                    <button onclick="copyText('${escapeHtml(addr.text)}', 'Đã sao chép: ${escapeHtml(addr.label)}')" title="Sao chép địa chỉ"
-                                        class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-[#1e3a2f] bg-cream-100 hover:bg-[#1e3a2f] hover:text-[#f9f5eb] transition-colors">
-                                        <i data-lucide="copy" class="w-3 h-3"></i>
-                                        <span class="hidden sm:inline">Copy</span>
-                                    </button>
-                                </div>
-                            `).join('')}
+                container.innerHTML = itineraryData[day].map((item, idx) => {
+                    const addrHtml = (item.addresses || []).map((a, aIdx) => `
+                        <div class="flex items-center justify-between gap-2 text-xs bg-cream-50 border border-cream-200 rounded-lg px-3 py-1.5">
+                            <span><strong class="text-[#1e3a2f]">${a.label}:</strong> <span id="addr_${dIdx}_${idx}_${aIdx}" data-sync-edit="true">${a.text}</span></span>
+                            <button type="button" onclick="copyText('${a.text.replace(/'/g, "\\'")}', 'Đã copy địa chỉ!')" class="text-[#c85a32] hover:underline shrink-0">Copy</button>
                         </div>
-                    ` : '';
-
-                    const tagsHtml = item.tags && item.tags.length > 0 ? `
-                        <div class="mt-3 pt-2.5 border-t border-cream-200/80">
-                            <p class="text-[11px] font-semibold text-stone-500 uppercase tracking-wider mb-1.5">${item.tagsLabel || 'Gợi ý'}</p>
-                            <div class="flex flex-wrap gap-1.5">
-                                ${item.tags.map(tag => `
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-white border border-cream-200 text-[#1e3a2f] text-xs font-medium shadow-2xs">
-                                        ${tag}
-                                    </span>
-                                `).join('')}
-                            </div>
-                        </div>
-                    ` : '';
-
-                    const noteHtml = item.note ? `
-                        <p class="text-stone-600 text-xs sm:text-sm mt-2 leading-relaxed flex items-start gap-1.5">
-                            <i data-lucide="info" class="w-3.5 h-3.5 text-[#c85a32] shrink-0 mt-0.5"></i>
-                            <span>${item.note}</span>
-                        </p>
-                    ` : '';
-
+                    `).join("");
+                    const tagsHtml = (item.tags || []).map(tag => `<span class="px-2 py-0.5 rounded-full bg-cream-100 text-stone-700 text-xs">${tag}</span>`).join("");
                     return `
-                        <div class="relative pl-6 sm:pl-9 group">
-                            <span class="absolute -left-[11px] top-1.5 w-5 h-5 rounded-full bg-[#f9f5eb] border-2 ${item.highlight ? 'border-[#c85a32]' : 'border-[#1e3a2f]'} group-hover:border-[#c85a32] group-hover:scale-110 transition-all flex items-center justify-center">
-                                <span class="w-2 h-2 rounded-full bg-[#c85a32]"></span>
-                            </span>
-                            <div class="border rounded-2xl p-4 sm:p-5 transition-colors ${cardClass}">
-                                <div class="flex flex-wrap items-center gap-2 mb-1.5">
-                                    <span class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full ${timeClass}">
-                                        <i data-lucide="clock" class="w-3 h-3"></i> ${item.time}
-                                    </span>
-                                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-pine-700 bg-pine-50 border border-pine-100 px-2.5 py-0.5 rounded-full">
-                                        <i data-lucide="${item.icon || 'map-pin'}" class="w-3 h-3"></i> ${item.category}
-                                    </span>
+                        <div class="relative pl-6 sm:pl-8">
+                            <span class="absolute -left-[9px] top-1.5 w-4 h-4 rounded-full ${item.highlight ? 'bg-[#c85a32]' : 'bg-[#1e3a2f]'} ring-4 ring-white"></span>
+                            <div class="p-4 sm:p-5 rounded-2xl border ${item.highlight ? 'border-[#c85a32]/50 bg-sunset-50/40' : 'border-cream-200 bg-white'} space-y-2.5">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <span id="time_${dIdx}_${idx}" data-sync-edit="true" class="text-xs font-bold text-[#c85a32] bg-sunset-50 px-2.5 py-1 rounded-full">${item.time}</span>
+                                    <span class="text-xs font-medium text-stone-500">${item.category}</span>
                                 </div>
-                                <h4 class="font-bold text-[#1e3a2f] text-base sm:text-lg leading-snug">${item.title}</h4>
-                                ${noteHtml}
-                                ${addressesHtml}
-                                ${tagsHtml}
+                                <h4 id="title_${dIdx}_${idx}" data-sync-edit="true" class="font-semibold text-base sm:text-lg text-[#1e3a2f]">${item.title}</h4>
+                                ${item.note ? `<p id="note_${dIdx}_${idx}" data-sync-edit="true" class="text-sm text-stone-600">${item.note}</p>` : ""}
+                                ${addrHtml ? `<div class="space-y-1.5 pt-1">${addrHtml}</div>` : ""}
+                                ${tagsHtml ? `<div class="flex flex-wrap gap-1.5 pt-1">${tagsHtml}</div>` : ""}
                             </div>
                         </div>
                     `;
-                }).join('');
+                }).join("");
             });
+            applyEditModeAttr();
         }
 
-        function switchDayTab(dayId) {
-            document.querySelectorAll('.day-tab').forEach(btn => {
-                btn.classList.remove('bg-[#1e3a2f]', 'text-[#f9f5eb]', 'shadow-sm');
-                btn.classList.add('text-[#1e3a2f]', 'hover:bg-cream-200/60');
+        function applyEditModeAttr() {
+            document.querySelectorAll('[data-sync-edit="true"]').forEach(el => {
+                el.setAttribute("contenteditable", editMode ? "true" : "false");
             });
-            const activeBtn = document.getElementById(`tab-${dayId}`);
-            activeBtn.classList.remove('text-[#1e3a2f]', 'hover:bg-cream-200/60');
-            activeBtn.classList.add('bg-[#1e3a2f]', 'text-[#f9f5eb]', 'shadow-sm');
-
-            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-            document.getElementById(`content-${dayId}`).classList.remove('hidden');
+            document.getElementById("toggle-edit-label").textContent = editMode ? "Xong sửa" : "Sửa lịch trình";
         }
 
-        // --- 3. EXPENSE CALCULATOR (localStorage) ---
-        let statePeople = parseInt(localStorage.getItem('dalat_people')) || 10;
-        let stateExpenses = JSON.parse(localStorage.getItem('dalat_expenses')) || JSON.parse(JSON.stringify(defaultExpenses));
-
-        function formatVND(num) {
-            return new Intl.NumberFormat('vi-VN').format(Math.round(num)) + ' đ';
+        function toggleEditMode() {
+            editMode = !editMode;
+            applyEditModeAttr();
+            showToast(editMode ? "Đã bật chế độ sửa trực tiếp!" : "Đã khóa chế độ sửa.");
+            if (!editMode && window.__pushTripSync) window.__pushTripSync();
         }
 
         function renderExpenses() {
-            const tbody = document.getElementById('expense-tbody');
-            const peopleInput = document.getElementById('num-people');
-            peopleInput.value = statePeople;
+            const tbody = document.getElementById("expense-tbody");
+            const people = Math.max(1, Number(document.getElementById("num-people").value) || 10);
+            document.getElementById("hero-people-count").textContent = people;
 
-            let totalGroup = 0;
-            tbody.innerHTML = stateExpenses.map((exp, idx) => {
-                const perPerson = exp.amount / Math.max(1, statePeople);
-                totalGroup += Number(exp.amount) || 0;
+            let total = 0;
+            tbody.innerHTML = expenses.map((row, idx) => {
+                total += Number(row.amount) || 0;
+                const per = (Number(row.amount) || 0) / people;
                 return `
-                    <tr class="hover:bg-[#f9f5eb]/80 transition-colors">
-                        <td class="py-4 px-5 sm:px-6 font-medium text-[#1e3a2f]">
-                            ${exp.name}
-                            <div class="text-xs text-stone-500 font-normal sm:hidden mt-0.5">${exp.note}</div>
+                    <tr>
+                        <td class="py-3.5 px-5 sm:px-6 font-medium text-[#1e3a2f]">${row.name}</td>
+                        <td class="py-3.5 px-5 sm:px-6 text-stone-500 hidden sm:table-cell">${row.note}</td>
+                        <td class="py-3.5 px-5 sm:px-6 text-right">
+                            <input id="exp_${row.id}" data-exp-idx="${idx}" type="number" step="50000" min="0" value="${row.amount}" class="exp-input w-32 text-right font-semibold text-[#1e3a2f] bg-cream-50 border border-cream-200 rounded-lg px-2.5 py-1.5">
                         </td>
-                        <td class="py-4 px-5 sm:px-6 text-stone-500 text-xs hidden sm:table-cell">${exp.note}</td>
-                        <td class="py-4 px-5 sm:px-6 text-right">
-                            <input type="number" step="50000" min="0" value="${exp.amount}" 
-                                oninput="updateExpenseAmount(${idx}, this.value)"
-                                class="w-28 sm:w-36 text-right font-semibold text-[#1e3a2f] bg-[#f9f5eb] border border-cream-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#c85a32] focus:bg-white transition-all">
-                        </td>
-                        <td class="py-4 px-5 sm:px-6 text-right font-semibold text-pine-700 whitespace-nowrap" id="per-person-${idx}">
-                            ${formatVND(perPerson)}
-                        </td>
+                        <td class="py-3.5 px-5 sm:px-6 text-right font-medium text-stone-700">${formatVND(per)}</td>
                     </tr>
                 `;
-            }).join('');
+            }).join("");
 
-            updateExpenseTotals(totalGroup);
+            const perTotal = total / people;
+            document.getElementById("total-group-cost").textContent = formatVND(total);
+            document.getElementById("total-person-cost").textContent = formatVND(perTotal);
+            document.getElementById("hero-per-person").textContent = "~" + formatVND(perTotal);
+
+            tbody.querySelectorAll(".exp-input").forEach(inp => {
+                inp.addEventListener("input", () => {
+                    const i = Number(inp.dataset.expIdx);
+                    expenses[i].amount = Math.max(0, Number(inp.value) || 0);
+                    renderExpenses();
+                    if (window.__scheduleTripSync) window.__scheduleTripSync();
+                });
+            });
         }
-
-        function updateExpenseTotals(totalGroup) {
-            const perPersonTotal = totalGroup / Math.max(1, statePeople);
-            document.getElementById('total-group-cost').textContent = formatVND(totalGroup);
-            document.getElementById('total-person-cost').textContent = formatVND(perPersonTotal);
-            document.getElementById('hero-people-count').textContent = statePeople;
-            document.getElementById('hero-per-person').textContent = '~' + formatVND(perPersonTotal);
-        }
-
-        function updateExpenseAmount(idx, value) {
-            stateExpenses[idx].amount = Math.max(0, Number(value) || 0);
-            localStorage.setItem('dalat_expenses', JSON.stringify(stateExpenses));
-
-            const perPerson = stateExpenses[idx].amount / Math.max(1, statePeople);
-            document.getElementById(`per-person-${idx}`).textContent = formatVND(perPerson);
-
-            const totalGroup = stateExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-            updateExpenseTotals(totalGroup);
-        }
-
-        document.getElementById('num-people').addEventListener('input', (e) => {
-            statePeople = Math.max(1, parseInt(e.target.value) || 1);
-            localStorage.setItem('dalat_people', statePeople);
-            renderExpenses();
-        });
 
         function resetExpenses() {
-            statePeople = 10;
-            stateExpenses = JSON.parse(JSON.stringify(defaultExpenses));
-            localStorage.removeItem('dalat_people');
-            localStorage.removeItem('dalat_expenses');
+            expenses = JSON.parse(JSON.stringify(defaultExpenses));
+            document.getElementById("num-people").value = 10;
             renderExpenses();
-            showToast('Đã khôi phục dự trù chi phí mặc định!');
+            if (window.__pushTripSync) window.__pushTripSync();
         }
-
-        // --- 4. CHECKLIST (localStorage) ---
-        let checkedState = JSON.parse(localStorage.getItem('dalat_checklist')) || {};
 
         function renderChecklist() {
-            const container = document.getElementById('checklist-container');
-            container.innerHTML = checklistItems.map(item => {
-                const isChecked = !!checkedState[item.id];
-                return `
-                    <label class="flex items-center gap-3.5 p-4 rounded-2xl border border-cream-200 bg-[#f9f5eb]/60 hover:bg-cream-100/80 cursor-pointer transition-all select-none">
-                        <input type="checkbox" class="custom-checkbox sr-only" ${isChecked ? 'checked' : ''} onchange="toggleCheck('${item.id}')">
-                        <div class="w-6 h-6 rounded-lg border-2 border-[#1e3a2f]/40 bg-white flex items-center justify-center shrink-0 transition-colors">
-                            <svg class="w-4 h-4 text-white opacity-0 transform scale-75 transition-all" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
-                            </svg>
-                        </div>
-                        <span class="text-sm sm:text-base text-stone-800 font-medium transition-colors">${item.text}</span>
-                    </label>
-                `;
-            }).join('');
-            updateChecklistProgress();
-        }
-
-        function toggleCheck(id) {
-            checkedState[id] = !checkedState[id];
-            localStorage.setItem('dalat_checklist', JSON.stringify(checkedState));
+            const container = document.getElementById("checklist-container");
+            container.innerHTML = checklistItems.map((label, i) => `
+                <label class="flex items-center gap-3 p-3.5 rounded-2xl border border-cream-200 bg-cream-50/60 cursor-pointer hover:bg-cream-100/70 transition-colors">
+                    <input id="chk_item_${i}" type="checkbox" class="custom-checkbox sr-only">
+                    <div class="w-5 h-5 rounded-md border-2 border-pine-600 flex items-center justify-center transition-colors shrink-0">
+                        <svg class="w-3.5 h-3.5 text-white opacity-0 transition-all" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                    <span class="text-sm font-medium text-stone-800">${label}</span>
+                </label>
+            `).join("");
             updateChecklistProgress();
         }
 
         function updateChecklistProgress() {
-            const total = checklistItems.length;
-            const done = checklistItems.filter(i => checkedState[i.id]).length;
+            const boxes = Array.from(document.querySelectorAll('#checklist-container input[type="checkbox"]'));
+            const done = boxes.filter(b => b.checked).length;
+            const total = boxes.length || 1;
             const pct = Math.round((done / total) * 100);
-            document.getElementById('checklist-progress-text').textContent = `${done} / ${total} đã xong`;
-            document.getElementById('checklist-percent').textContent = `${pct}%`;
-            document.getElementById('checklist-bar').style.width = `${pct}%`;
+            document.getElementById("checklist-progress-text").textContent = `${done} / ${total} đã xong`;
+            document.getElementById("checklist-percent").textContent = `${pct}%`;
+            document.getElementById("checklist-bar").style.width = `${pct}%`;
         }
 
-        // --- 5. UTILS ---
-        function showToast(msg) {
-            const toast = document.getElementById('toast');
-            document.getElementById('toast-message').textContent = msg;
-            toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
-            }, 2500);
-        }
+        // --- Supabase Realtime Sync ---
+        (() => {
+            const SUPABASE_URL = "https://accppeulqraefbitwxqt.supabase.co";
+            const SUPABASE_KEY = "sb_publishable_rn_IiE2EufDiBKaTgbSwUg_fHLyhTt9";
+            const ROOM_CODE = "dalat-10p";
+            const statusEl = document.getElementById("sync-status");
+            const pushBtn = document.getElementById("sync-push-btn");
 
-        function copyText(text, successMsg) {
-            const dummy = document.createElement('textarea');
-            document.body.appendChild(dummy);
-            dummy.value = text;
-            dummy.select();
-            document.execCommand('copy');
-            document.body.removeChild(dummy);
-            showToast(successMsg || 'Đã sao chép!');
-        }
+            if (!window.supabase?.createClient) {
+                statusEl.textContent = "Offline (localStorage)";
+                return;
+            }
+            const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+            let isApplyingRemote = false;
+            let saveTimer = null;
 
-        // --- INIT ---
-        window.addEventListener('DOMContentLoaded', () => {
-            renderTimelines();
-            renderExpenses();
-            renderChecklist();
-            lucide.createIcons();
-        });
+            function collectSnapshot() {
+                return {
+                    numPeople: Number(document.getElementById("num-people").value) || 10,
+                    expenses,
+                    checkboxes: Array.from(document.querySelectorAll('#checklist-container input[type="checkbox"]')).map(el => ({ id: el.id, checked: el.checked })),
+                    editableBlocks: Array.from(document.querySelectorAll('[data-sync-edit="true"]')).map(el => ({ id: el.id, html: el.innerHTML })),
+                    updatedAt: Date.now()
+                };
+            }
+
+            function applySnapshot(snap) {
+                if (!snap || typeof snap !== "object") return;
+                isApplyingRemote = true;
+                try {
+                    if (snap.numPeople) document.getElementById("num-people").value = snap.numPeople;
+                    if (Array.isArray(snap.expenses) && snap.expenses.length) expenses = snap.expenses;
+                    renderExpenses();
+
+                    (snap.checkboxes || []).forEach(c => {
+                        const el = document.getElementById(c.id);
+                        if (el) el.checked = Boolean(c.checked);
+                    });
+                    updateChecklistProgress();
+
+                    (snap.editableBlocks || []).forEach(b => {
+                        const el = document.getElementById(b.id);
+                        if (el && el.innerHTML !== b.html) el.innerHTML = b.html;
+                    });
+                    localStorage.setItem(`dalat_sync_${ROOM_CODE}`, JSON.stringify(snap));
+                } finally {
+                    setTimeout(() => { isApplyingRemote = false; }, 120);
+                }
+            }
+
+            async function pushToCloud() {
+                const snap = collectSnapshot();
+                localStorage.setItem(`dalat_sync_${ROOM_CODE}`, JSON.stringify(snap));
+                statusEl.textContent = "Đang lưu...";
+                const { error } = await client
+                    .from("trip_state")
+                    .upsert({ room_code: ROOM_CODE, data: snap, updated_at: new Date().toISOString() }, { onConflict: "room_code" });
+                statusEl.textContent = error ? "Lỗi đồng bộ" : "Đã đồng bộ nhóm";
+            }
+
+            function schedulePush() {
+                if (isApplyingRemote) return;
+                clearTimeout(saveTimer);
+                saveTimer = setTimeout(pushToCloud, 450);
+            }
+
+            window.__pushTripSync = pushToCloud;
+            window.__scheduleTripSync = schedulePush;
+
+            async function initSync() {
+                const cached = localStorage.getItem(`dalat_sync_${ROOM_CODE}`);
+                if (cached) { try { applySnapshot(JSON.parse(cached)); } catch (_) {} }
+
+                const { data, error } = await client
+                    .from("trip_state")
+                    .select("data")
+                    .eq("room_code", ROOM_CODE)
+                    .maybeSingle();
+
+                if (error) {
+                    statusEl.textContent = "Chưa nối được DB";
+                } else {
+                    if (data?.data && Object.keys(data.data).length > 0) applySnapshot(data.data);
+                    else await pushToCloud();
+                    statusEl.textContent = "Realtime bật";
+                }
+
+                client.channel(`room-${ROOM_CODE}`)
+                    .on("postgres_changes", { event: "*", schema: "public", table: "trip_state", filter: `room_code=eq.${ROOM_CODE}` }, (payload) => {
+                        if (payload.new?.data) {
+                            applySnapshot(payload.new.data);
+                            statusEl.textContent = "Vừa cập nhật từ nhóm";
+                        }
+                    })
+                    .subscribe();
+            }
+
+            document.getElementById("num-people").addEventListener("input", () => { renderExpenses(); schedulePush(); });
+            document.getElementById("checklist-container").addEventListener("change", () => { updateChecklistProgress(); schedulePush(); });
+            document.addEventListener("input", (e) => {
+                if (e.target.matches('[data-sync-edit="true"]')) schedulePush();
+            });
+            pushBtn.addEventListener("click", pushToCloud);
+            window.addEventListener("load", initSync);
+        })();
+
+        renderTimelines();
+        renderExpenses();
+        renderChecklist();
+        lucide.createIcons();
     </script>
 </body>
 </html>
